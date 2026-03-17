@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>🔮 Tarot Reader — Huyền Bí</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600&family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg-deep: #07050f;
+    --bg-card: #0f0b1e;
+    --bg-glass: rgba(255,255,255,0.03);
+    --border: rgba(180,140,70,0.25);
+    --border-glow: rgba(200,165,90,0.55);
+    --gold: #c8a55a;
+    --gold-light: #e8c97a;
+    --gold-dim: #7a6030;
+    --purple: #9b6ee8;
+    --purple-soft: #c4a0f0;
+    --white: #f0ead8;
+    --white-dim: rgba(240,234,216,0.6);
+    --white-muted: rgba(240,234,216,0.35);
+    --red-inv: #e86060;
+    --shadow-gold: 0 0 30px rgba(200,165,90,0.15);
+    --shadow-deep: 0 8px 40px rgba(0,0,0,0.7);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg-deep);
+    color: var(--white);
+    font-family: 'EB Garamond', Georgia, serif;
+    font-size: 17px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== STARFIELD ===== */
+  #stars-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0;
+    opacity: 0.6;
+  }
+
+  /* ===== NEBULA BG ===== */
+  .nebula {
+    position: fixed; inset: 0; z-index: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 30%, rgba(80,30,120,0.18) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 70% at 80% 70%, rgba(30,20,80,0.25) 0%, transparent 60%),
+      radial-gradient(ellipse 100% 80% at 50% 50%, rgba(10,5,25,0.5) 0%, transparent 100%);
+    pointer-events: none;
+  }
+
+  /* ===== LAYOUT ===== */
+  .page {
+    position: relative; z-index: 1;
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    text-align: center;
+    margin-bottom: 50px;
+    animation: fadeDown 1s ease both;
+  }
+  .header-symbol {
+    font-size: 52px;
+    display: block;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 18px rgba(200,165,90,0.6));
+    animation: float 4s ease-in-out infinite;
+  }
+  header h1 {
+    font-family: 'Cinzel Decorative', serif;
+    font-size: clamp(22px, 5vw, 38px);
+    font-weight: 700;
+    background: linear-gradient(135deg, #e8c97a, #c8a55a, #9b6ee8, #c8a55a, #e8c97a);
+    background-size: 300%;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    animation: shimmer 5s linear infinite;
+    letter-spacing: 0.08em;
+  }
+  header .subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    color: var(--white-muted);
+    letter-spacing: 0.25em;
+    margin-top: 8px;
+    text-transform: uppercase;
+  }
+  .divider {
+    display: flex; align-items: center; gap: 14px;
+    margin: 18px auto 0; max-width: 340px;
+  }
+  .divider-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold-dim), transparent); }
+  .divider-icon { color: var(--gold); font-size: 14px; }
+
+  /* ===== GLASS CARD ===== */
+  .glass-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 30px 28px;
+    margin-bottom: 22px;
+    box-shadow: var(--shadow-deep), inset 0 1px 0 rgba(255,255,255,0.04);
+    position: relative;
+    overflow: hidden;
+  }
+  .glass-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+  }
+
+  /* ===== SECTION LABELS ===== */
+  .section-label {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px;
+    background: linear-gradient(90deg, var(--gold-dim), transparent);
+  }
+
+  /* ===== TEXTAREA ===== */
+  textarea, input[type="text"] {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--white);
+    font-family: 'EB Garamond', serif;
+    font-size: 16px;
+    padding: 14px 16px;
+    resize: vertical;
+    outline: none;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    line-height: 1.6;
+  }
+  textarea:focus, input[type="text"]:focus {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(200,165,90,0.12), 0 0 20px rgba(200,165,90,0.08);
+  }
+  textarea::placeholder, input::placeholder { color: var(--white-muted); font-style: italic; }
+  textarea { min-height: 110px; }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    font-family: 'Cinzel', serif;
+    font-size: 13px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 13px 28px;
+    border: none; border-radius: 50px; cursor: pointer;
+    transition: all 0.3s; position: relative; overflow: hidden;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn::after {
+    content: ''; position: absolute; inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background 0.2s;
+  }
+  .btn:hover::after { background: rgba(255,255,255,0.06); }
+  .btn:active { transform: scale(0.97); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #8a5c20, #c8a55a, #8a5c20);
+    background-size: 200%;
+    color: #07050f;
+    font-weight: 700;
+    box-shadow: 0 4px 20px rgba(200,165,90,0.3);
+    animation: bg-shift 4s ease infinite;
+  }
+  .btn-primary:hover { box-shadow: 0 4px 30px rgba(200,165,90,0.55); }
+
+  .btn-secondary {
+    background: rgba(155,110,232,0.12);
+    border: 1px solid rgba(155,110,232,0.4);
+    color: var(--purple-soft);
+  }
+  .btn-secondary:hover { background: rgba(155,110,232,0.22); border-color: var(--purple); }
+
+  .btn-danger {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: var(--white-dim);
+  }
+  .btn-danger:hover { background: rgba(220,60,60,0.15); border-color: rgba(220,60,60,0.5); color: #f08080; }
+
+  .btn-ghost {
+    background: rgba(200,165,90,0.08);
+    border: 1px solid var(--border);
+    color: var(--gold);
+  }
+  .btn-ghost:hover { background: rgba(200,165,90,0.15); border-color: var(--gold); }
+
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+  .btn-row {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    margin-top: 20px;
+  }
+  .btn-row.end { justify-content: flex-end; }
+  .btn-row.between { justify-content: space-between; align-items: center; }
+
+  /* ===== LOADING SPINNER ===== */
+  .loading-wrap {
+    display: none; flex-direction: column; align-items: center;
+    gap: 18px; padding: 30px 0;
+  }
+  .loading-wrap.active { display: flex; }
+  .spinner {
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    border: 2px solid rgba(200,165,90,0.15);
+    border-top-color: var(--gold);
+    animation: spin 1s linear infinite;
+    position: relative;
+  }
+  .spinner::after {
+    content: '🔮';
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 20px;
+  }
+  .loading-text {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    animation: pulse-text 1.5s ease-in-out infinite;
+  }
+
+  /* ===== CARD POSITIONS (Step 2) ===== */
+  .card-slots { display: flex; flex-direction: column; gap: 16px; }
+
+  .card-slot {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 18px 20px;
+    transition: border-color 0.3s;
+    animation: fadeUp 0.4s ease both;
+  }
+  .card-slot:hover { border-color: var(--border-glow); }
+
+  .slot-header {
+    display: flex; align-items: center; justify-content: space-between;
+    flex-wrap: wrap; gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .slot-title {
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .slot-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(200,165,90,0.12);
+    border: 1px solid var(--gold-dim);
+    font-family: 'Cinzel', serif; font-size: 11px;
+    color: var(--gold-light); margin-right: 8px;
+    flex-shrink: 0;
+  }
+
+  .radio-group {
+    display: flex; gap: 10px;
+  }
+  .radio-label {
+    display: flex; align-items: center; gap: 7px;
+    cursor: pointer; font-size: 14px;
+    font-family: 'Cinzel', serif;
+    font-size: 12px; letter-spacing: 0.08em;
+    color: var(--white-dim);
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid transparent;
+    transition: all 0.25s;
+    user-select: none;
+  }
+  .radio-label:hover { background: rgba(255,255,255,0.05); }
+  .radio-label input { display: none; }
+  .radio-label.xuoi { --rc: var(--gold); }
+  .radio-label.nguoc { --rc: var(--red-inv); }
+  .radio-label.xuoi.checked {
+    background: rgba(200,165,90,0.12);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+  .radio-label.nguoc.checked {
+    background: rgba(232,96,96,0.12);
+    border-color: var(--red-inv);
+    color: var(--red-inv);
+  }
+  .radio-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--rc);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .radio-label.checked .radio-dot { opacity: 1; }
+
+  .slot-meaning {
+    font-size: 13px; font-style: italic;
+    color: var(--white-muted);
+    margin-bottom: 12px;
+    line-height: 1.5;
+  }
+
+  /* ===== RESULT ===== */
+  .result-content {
+    font-size: 16px; line-height: 1.85;
+    color: var(--white);
+    white-space: pre-wrap;
+  }
+  .result-content h3 {
+    font-family: 'Cinzel', serif;
+    font-size: 14px; letter-spacing: 0.2em;
+    color: var(--gold-light);
+    text-transform: uppercase;
+    margin: 20px 0 8px;
+  }
+  .result-content strong { color: var(--gold-light); }
+  .result-content em { color: var(--purple-soft); font-style: italic; }
+
+  /* ===== TABS (Step 4) ===== */
+  .tabs {
+    display: flex; gap: 0;
+    margin-bottom: -1px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 11px; letter-spacing: 0.2em;
+    text-transform: uppercase;
+    padding: 10px 20px;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-bottom: none;
+    color: var(--white-muted);
+    cursor: pointer;
+    border-radius: 8px 8px 0 0;
+    transition: all 0.25s;
+  }
+  .tab-btn.active {
+    background: var(--bg-card);
+    color: var(--gold);
+    border-color: var(--border-glow);
+  }
+  .tab-content {
+    display: none;
+    border: 1px solid var(--border-glow);
+    border-radius: 0 var(--radius-sm) var(--radius-sm);
+    padding: 24px;
+    background: var(--bg-card);
+    animation: fadeUp 0.3s ease;
+  }
+  .tab-content.active { display: block; }
+
+  /* ===== STEP INDICATOR ===== */
+  .steps {
+    display: flex; align-items: center;
+    justify-content: center; gap: 0;
+    margin-bottom: 36px;
+    flex-wrap: wrap; row-gap: 12px;
+  }
+  .step {
+    display: flex; align-items: center; gap: 0;
+  }
+  .step-dot {
+    width: 32px; height: 32px; border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Cinzel', serif; font-size: 12px;
+    color: var(--white-muted);
+    transition: all 0.4s;
+    position: relative;
+  }
+  .step-dot.active {
+    border-color: var(--gold);
+    background: rgba(200,165,90,0.1);
+    color: var(--gold);
+    box-shadow: 0 0 14px rgba(200,165,90,0.3);
+  }
+  .step-dot.done {
+    border-color: var(--gold-dim);
+    background: rgba(200,165,90,0.06);
+    color: var(--gold-dim);
+  }
+  .step-line {
+    width: 40px; height: 1px;
+    background: var(--border);
+    transition: background 0.4s;
+  }
+  .step-line.done { background: var(--gold-dim); }
+
+  .step-label {
+    display: none;
+  }
+
+  /* ===== SCROLL REVEAL ===== */
+  .reveal { opacity: 0; transform: translateY(18px); }
+  .reveal.in { opacity: 1; transform: none; transition: opacity 0.5s, transform 0.5s; }
+
+  /* ===== TOOLTIP ===== */
+  .pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-family: 'Cinzel', serif;
+    font-size: 11px; letter-spacing: 0.12em;
+    border: 1px solid;
+  }
+  .pill-gold { color: var(--gold); border-color: var(--gold-dim); background: rgba(200,165,90,0.08); }
+  .pill-purple { color: var(--purple-soft); border-color: rgba(155,110,232,0.3); background: rgba(155,110,232,0.06); }
+  .pill-red { color: var(--red-inv); border-color: rgba(232,96,96,0.3); background: rgba(232,96,96,0.06); }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: none; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes shimmer { 0% { background-position: 0%; } 100% { background-position: 300%; } }
+  @keyframes bg-shift { 0%,100% { background-position: 0%; } 50% { background-position: 100%; } }
+  @keyframes pulse-text { 0%,100% { opacity: 0.5; } 50% { opacity: 1; } }
+  @keyframes glow-pulse {
+    0%,100% { box-shadow: 0 0 20px rgba(200,165,90,0.15); }
+    50% { box-shadow: 0 0 40px rgba(200,165,90,0.4); }
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 500px) {
+    .glass-card { padding: 22px 16px; }
+    .btn { padding: 11px 18px; font-size: 11px; }
+    .step-line { width: 20px; }
+  }
+
+  /* ===== CARD PICKER ===== */
+  .card-picker {
+    position: relative;
+    width: 100%;
+  }
+
+  .picker-trigger {
+    width: 100%;
+    min-height: 52px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 14px;
+    cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    user-select: none;
+  }
+  .picker-trigger:hover,
+  .picker-trigger.open {
+    border-color: var(--gold);
+    box-shadow: 0 0 0 3px rgba(200,165,90,0.1);
+  }
+  .picker-trigger .pt-thumb {
+    width: 30px; height: 52px;
+    object-fit: cover; border-radius: 4px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+  }
+  .picker-trigger .pt-thumb-placeholder {
+    width: 30px; height: 52px;
+    border-radius: 4px;
+    background: rgba(200,165,90,0.06);
+    border: 1px dashed var(--gold-dim);
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+  }
+  .picker-trigger .pt-label {
+    flex: 1;
+    font-family: 'EB Garamond', serif;
+    font-size: 15px;
+    line-height: 1.3;
+  }
+  .picker-trigger .pt-placeholder { color: var(--white-muted); font-style: italic; }
+  .picker-trigger .pt-name { color: var(--white); }
+  .picker-trigger .pt-vi { font-size: 12px; color: var(--gold); font-family: 'Cinzel', serif; letter-spacing: 0.1em; }
+  .picker-trigger .pt-arrow {
+    color: var(--white-muted); font-size: 11px;
+    transition: transform 0.25s;
+    flex-shrink: 0;
+  }
+  .picker-trigger.open .pt-arrow { transform: rotate(180deg); }
+
+  /* Backdrop — chặn mọi tương tác phía sau khi picker mở */
+  #picker-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 997;
+    background: rgba(0,0,0,0.5);
+  }
+
+  .picker-dropdown {
+    position: fixed;   /* gắn vào viewport, không bị clip bởi parent nào */
+    z-index: 9999;
+    background: #18112e;
+    border: 1px solid var(--border-glow);
+    border-radius: var(--radius-sm);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.95), 0 0 0 1px rgba(200,165,90,0.12);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: fadeUp 0.18s ease;
+    width: 600px;      /* default, overridden by JS */
+    max-width: 96vw;
+  }
+
+  /* Khi picker mở, card-picker nằm trên backdrop */
+  .card-picker.is-open {
+    position: relative;
+  }
+
+  .picker-search-wrap {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .picker-search-icon { color: var(--gold-dim); font-size: 14px; flex-shrink: 0; }
+  .picker-search {
+    flex: 1; background: transparent;
+    border: none; outline: none;
+    color: var(--white);
+    font-family: 'EB Garamond', serif;
+    font-size: 15px;
+    min-height: unset;
+    resize: none;
+    padding: 0;
+  }
+  .picker-search::placeholder { color: var(--white-muted); font-style: italic; font-size: 14px; }
+  .picker-clear {
+    color: var(--white-muted); cursor: pointer; font-size: 16px;
+    line-height: 1; flex-shrink: 0;
+    transition: color 0.2s;
+  }
+  .picker-clear:hover { color: var(--white); }
+
+  .picker-suits {
+    display: flex; gap: 6px;
+    padding: 8px 12px 6px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .suit-filter {
+    font-family: 'Cinzel', serif;
+    font-size: 10px; letter-spacing: 0.15em;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    color: var(--white-muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    background: transparent;
+    white-space: nowrap;
+  }
+  .suit-filter.active,
+  .suit-filter:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(200,165,90,0.08);
+  }
+
+  .picker-count {
+    font-family: 'Cinzel', serif;
+    font-size: 10px; letter-spacing: 0.12em;
+    color: var(--white-muted);
+    padding: 6px 12px 4px;
+    text-transform: uppercase;
+  }
+
+  .picker-list {
+    overflow-y: auto;
+    max-height: calc(100% - 130px); /* remaining space inside dropdown */
+    scrollbar-width: thin;
+    scrollbar-color: var(--gold-dim) transparent;
+  }
+  .picker-list::-webkit-scrollbar { width: 4px; }
+  .picker-list::-webkit-scrollbar-track { background: transparent; }
+  .picker-list::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+  .picker-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    padding: 4px 6px 8px;
+  }
+
+  .picker-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 7px 9px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s;
+    border: 1px solid transparent;
+  }
+  .picker-item:hover {
+    background: rgba(200,165,90,0.08);
+    border-color: rgba(200,165,90,0.2);
+  }
+  .picker-item.selected {
+    background: rgba(200,165,90,0.12);
+    border-color: var(--gold-dim);
+  }
+  .picker-item img {
+    width: 34px; height: 58px;
+    object-fit: cover;
+    border-radius: 4px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+  }
+  .picker-item .card-fb {
+    width: 34px; height: 58px;
+    border-radius: 4px;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .picker-item-info { flex: 1; min-width: 0; }
+  .picker-item-name {
+    font-family: 'EB Garamond', serif;
+    font-size: 13px; color: var(--white);
+    line-height: 1.3;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .picker-item-vi {
+    font-family: 'Cinzel', serif;
+    font-size: 10px; color: var(--gold);
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .picker-item-suit {
+    font-size: 9px; color: var(--white-muted);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-top: 2px;
+  }
+  .picker-empty {
+    padding: 24px; text-align: center;
+    color: var(--white-muted); font-style: italic; font-size: 14px;
+  }
+
+  /* ===== CHAT FOLLOWUP ===== */
+  .followup-q {
+    font-style: italic;
+    color: var(--white-muted);
+    font-size: 14px;
+    margin-bottom: 14px;
+    border-left: 2px solid var(--gold-dim);
+    padding-left: 12px;
+  }
+
+  /* Hidden */
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+<div class="nebula"></div>
+
+<div class="page">
+
+  <!-- HEADER -->
+  <header>
+    <span class="header-symbol">🔮</span>
+    <h1>Huyền Bí Tarot</h1>
+    <p class="subtitle">Khám Phá · Soi Chiếu · Thấu Hiểu</p>
+    <div class="divider">
+      <div class="divider-line"></div>
+      <span class="divider-icon">✦</span>
+      <div class="divider-line"></div>
+    </div>
+  </header>
+
+  <!-- STEP INDICATOR -->
+  <div class="steps" id="steps-indicator">
+    <div class="step">
+      <div class="step-dot active" id="sdot-1">1</div>
+    </div>
+    <div class="step-line" id="sline-1"></div>
+    <div class="step">
+      <div class="step-dot" id="sdot-2">2</div>
+    </div>
+    <div class="step-line" id="sline-2"></div>
+    <div class="step">
+      <div class="step-dot" id="sdot-3">3</div>
+    </div>
+    <div class="step-line" id="sline-3"></div>
+    <div class="step">
+      <div class="step-dot" id="sdot-4">4</div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 1 ===== -->
+  <div id="step1" class="glass-card reveal">
+    <div class="section-label">✦ Bước 1 — Hoàn Cảnh</div>
+    <p style="color:var(--white-dim);font-size:15px;margin-bottom:16px;line-height:1.7;">
+      Hãy chia sẻ hoàn cảnh, câu hỏi, hoặc vấn đề bạn muốn khám phá qua Tarot.
+      Càng cụ thể, các lá bài càng có thể soi sáng sâu sắc hơn.
+    </p>
+    <textarea id="situation-input" placeholder="Ví dụ: Tôi đang phân vân về một quyết định trong công việc, cảm thấy mình chưa biết nên tiếp tục hay thay đổi hướng đi..."></textarea>
+    <div class="btn-row">
+      <button class="btn btn-primary" id="btn-guide" onclick="getGuidance()">
+        <span>✦</span> Hướng Dẫn Rút Bài
+      </button>
+      <button class="btn btn-danger" id="btn-reset-main" onclick="resetAll()">
+        ↺ Bắt Đầu Lại
+      </button>
+    </div>
+
+    <!-- Loading Step 1 -->
+    <div class="loading-wrap" id="loading-1">
+      <div class="spinner"></div>
+      <div class="loading-text">Đang kết nối huyền linh...</div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 2 — CARD SLOTS ===== -->
+  <div id="step2" class="glass-card hidden reveal">
+    <div class="section-label">✦ Bước 2 — Rút Bài</div>
+    <p id="guide-summary" style="color:var(--white-dim);font-size:15px;margin-bottom:22px;line-height:1.7;font-style:italic;border-left:2px solid var(--gold-dim);padding-left:14px;"></p>
+    <div class="card-slots" id="card-slots"></div>
+    <div class="btn-row" style="margin-top:26px;">
+      <button class="btn btn-primary" id="btn-interpret" onclick="interpretReading()">
+        <span>⟡</span> Diễn Giải
+      </button>
+    </div>
+    <div class="loading-wrap" id="loading-2">
+      <div class="spinner"></div>
+      <div class="loading-text">Đang đọc vũ trụ...</div>
+    </div>
+  </div>
+
+  <!-- ===== STEP 3 — RESULT ===== -->
+  <div id="step3" class="glass-card hidden reveal">
+    <div class="section-label">✦ Bước 3 — Diễn Giải</div>
+
+    <!-- Tabs -->
+    <div id="tabs-container">
+      <div class="tabs" id="tabs-row"></div>
+      <div id="tabs-body"></div>
+    </div>
+
+    <div class="btn-row between" style="margin-top:24px;flex-wrap:wrap;gap:12px;">
+      <div style="display:flex;gap:12px;flex-wrap:wrap;">
+        <button class="btn btn-secondary" id="btn-followup" onclick="addFollowupTab()" style="display:none;">
+          ✧ Hỏi Thêm
+        </button>
+      </div>
+      <button class="btn btn-danger" onclick="resetAll()">↺ Bắt Đầu Lại</button>
+    </div>
+  </div>
+
+</div><!-- /page -->
+
+<script>
+// ============================================================
+// STARS
+// ============================================================
+(function(){
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars;
+  function init(){
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    stars = Array.from({length:180}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.3+0.2,
+      a: Math.random(), da: (Math.random()-0.5)*0.005,
+      speed: Math.random()*0.04+0.01
+    }));
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    stars.forEach(s => {
+      s.a += s.da;
+      if(s.a<0||s.a>1) s.da *= -1;
+      s.y -= s.speed;
+      if(s.y < 0) { s.y = H; s.x = Math.random()*W; }
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(230,215,180,${s.a})`;
+      ctx.fill();
+    });
+    requestAnimationFrame(draw);
+  }
+  init();
+  draw();
+  window.addEventListener('resize', init);
+})();
+
+// ============================================================
+// SCROLL REVEAL
+// ============================================================
+const observer = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');}});
+},{threshold:0.08});
+document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+// ============================================================
+// STATE
+// ============================================================
+const OPENAI_API_KEY = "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";
+const OPENAI_MODEL  = "gpt-4.1";
+
+let state = {
+  situation: '',
+  guideText: '',
+  slots: [],
+  tabCount: 0,
+  interpretations: [],
+  fuData: {}
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+
+// Non-streaming call — dùng cho bước cần JSON chính xác
+async function callOpenAIJSON(messages) {
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${OPENAI_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      messages,
+      stream: false,
+      temperature: 0.7,
+      response_format: { type: 'json_object' }
+    })
+  });
+  if(!resp.ok){
+    const errText = await resp.text();
+    throw new Error('OpenAI Error: ' + errText);
+  }
+  const data = await resp.json();
+  const content = data.choices?.[0]?.message?.content || '';
+  return safeParseJSON(content);
+}
+
+// Streaming call — dùng cho diễn giải (text tự do)
+async function callOpenAI(messages, onStream) {
+  const resp = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${OPENAI_API_KEY}`
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      messages,
+      stream: true,
+      temperature: 0.85
+    })
+  });
+  if(!resp.ok){
+    const err = await resp.text();
+    throw new Error('OpenAI Error: ' + err);
+  }
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder();
+  let full = '';
+  while(true){
+    const {done, value} = await reader.read();
+    if(done) break;
+    const chunk = decoder.decode(value);
+    const lines = chunk.split('\n');
+    for(const line of lines){
+      if(!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if(data === '[DONE]') break;
+      try{
+        const json = JSON.parse(data);
+        const delta = json.choices?.[0]?.delta?.content || '';
+        if(delta){ full += delta; onStream(full); }
+      } catch(e){}
+    }
+  }
+  return full;
+}
+
+// Robust JSON parser — xử lý mọi trường hợp AI trả về
+function safeParseJSON(raw) {
+  if(!raw || typeof raw !== 'string') throw new Error('Phản hồi rỗng từ AI');
+
+  // Bước 1: Xóa markdown code fence nếu có (```json ... ``` hoặc ``` ... ```)
+  let cleaned = raw
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```\s*$/, '')
+    .trim();
+
+  // Bước 2: Thử parse trực tiếp
+  try { return JSON.parse(cleaned); } catch(e1) {}
+
+  // Bước 3: Tìm block JSON đầy đủ nhất bằng cách track ngoặc {}
+  const start = cleaned.indexOf('{');
+  if(start === -1) throw new Error('Không tìm thấy JSON trong phản hồi của AI');
+
+  let depth = 0, end = -1;
+  for(let i = start; i < cleaned.length; i++){
+    if(cleaned[i] === '{') depth++;
+    else if(cleaned[i] === '}') { depth--; if(depth === 0){ end = i; break; } }
+  }
+
+  if(end === -1) throw new Error('JSON không hoàn chỉnh từ AI');
+  const jsonStr = cleaned.slice(start, end + 1);
+
+  try { return JSON.parse(jsonStr); } catch(e2) {
+    // Bước 4: Thử fix JSON bị lỗi nhẹ (trailing comma, comment...)
+    const fixed = jsonStr
+      .replace(/,\s*([}\]])/g, '$1')   // trailing commas
+      .replace(/\/\/.*$/gm, '')         // inline comments
+      .replace(/\/\*[\s\S]*?\*\//g, ''); // block comments
+    return JSON.parse(fixed);
+  }
+}
+
+function setStep(n){
+  // Update dots
+  for(let i=1;i<=4;i++){
+    const dot = document.getElementById(`sdot-${i}`);
+    if(!dot) continue;
+    dot.classList.remove('active','done');
+    if(i < n) dot.classList.add('done');
+    else if(i === n) dot.classList.add('active');
+  }
+  for(let i=1;i<=3;i++){
+    const line = document.getElementById(`sline-${i}`);
+    if(!line) continue;
+    line.classList.toggle('done', i < n);
+  }
+}
+
+function show(id){ document.getElementById(id).classList.remove('hidden'); }
+function hide(id){ document.getElementById(id).classList.add('hidden'); }
+function setLoading(id, on){ document.getElementById(id).classList.toggle('active', on); }
+function scrollTo(id){ setTimeout(()=>{ document.getElementById(id).scrollIntoView({behavior:'smooth',block:'start'}); },100); }
+
+// ============================================================
+// STEP 1 — GET GUIDANCE
+// ============================================================
+async function getGuidance(){
+  const sit = document.getElementById('situation-input').value.trim();
+  if(!sit){ alert('Vui lòng nhập hoàn cảnh của bạn trước nhé ✨'); return; }
+  state.situation = sit;
+
+  const btn = document.getElementById('btn-guide');
+  btn.disabled = true;
+  setLoading('loading-1', true);
+
+  const sysPrompt = `Bạn là một Reader Tarot huyền bí và uyên thâm, nói tiếng Việt.
+Dựa vào hoàn cảnh người dùng mô tả, hãy đề xuất một trải bài Tarot phù hợp (1–10 lá bài).
+Trả về DUY NHẤT một đối tượng JSON hợp lệ, không có text nào khác, không có markdown, không có code fence.
+JSON phải có cấu trúc:
+- spread_name: tên kiểu trải bài (string)
+- summary: mô tả 2-3 câu về kiểu trải bài và lý do phù hợp (string)
+- cards: mảng các đối tượng, mỗi đối tượng gồm position (số nguyên), title (string), meaning (string ngắn gọn)`;
+
+  try {
+    const data = await callOpenAIJSON([
+      {role:'system', content: sysPrompt},
+      {role:'user', content: `Hoàn cảnh của tôi: ${sit}`}
+    ]);
+
+    state.guideText = data.summary || '';
+    state.slots = data.cards.map(c => ({
+      title: c.title,
+      meaning: c.meaning,
+      card: '',
+      orientation: 'xuoi'
+    }));
+
+    buildCardSlots(data);
+    setStep(2);
+    show('step2');
+    scrollTo('step2');
+    // trigger reveal
+    setTimeout(()=>{ document.querySelectorAll('.reveal').forEach(el=>observer.observe(el)); },100);
+
+  } catch(err){
+    alert('Có lỗi xảy ra: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    setLoading('loading-1', false);
+  }
+}
+
+// ============================================================
+// TAROT CARD DATA — 78 lá (Rider-Waite)
+// ============================================================
+const IMG = 'https://www.sacred-texts.com/tarot/pkt/img/';
+const TAROT_CARDS = [
+  // ── MAJOR ARCANA ──
+  {id:'ar00', name:'The Fool',           vi:'Kẻ Hề',              suit:'Major Arcana', img:IMG+'ar00.jpg'},
+  {id:'ar01', name:'The Magician',       vi:'Pháp Sư',            suit:'Major Arcana', img:IMG+'ar01.jpg'},
+  {id:'ar02', name:'The High Priestess', vi:'Nữ Tế Tư',           suit:'Major Arcana', img:IMG+'ar02.jpg'},
+  {id:'ar03', name:'The Empress',        vi:'Nữ Hoàng',           suit:'Major Arcana', img:IMG+'ar03.jpg'},
+  {id:'ar04', name:'The Emperor',        vi:'Hoàng Đế',           suit:'Major Arcana', img:IMG+'ar04.jpg'},
+  {id:'ar05', name:'The Hierophant',     vi:'Giáo Hoàng',         suit:'Major Arcana', img:IMG+'ar05.jpg'},
+  {id:'ar06', name:'The Lovers',         vi:'Đôi Tình Nhân',      suit:'Major Arcana', img:IMG+'ar06.jpg'},
+  {id:'ar07', name:'The Chariot',        vi:'Cỗ Xe Chiến',        suit:'Major Arcana', img:IMG+'ar07.jpg'},
+  {id:'ar08', name:'Strength',           vi:'Sức Mạnh',           suit:'Major Arcana', img:IMG+'ar08.jpg'},
+  {id:'ar09', name:'The Hermit',         vi:'Ẩn Sĩ',              suit:'Major Arcana', img:IMG+'ar09.jpg'},
+  {id:'ar10', name:'Wheel of Fortune',   vi:'Bánh Xe Vận Mệnh',   suit:'Major Arcana', img:IMG+'ar10.jpg'},
+  {id:'ar11', name:'Justice',            vi:'Công Lý',            suit:'Major Arcana', img:IMG+'ar11.jpg'},
+  {id:'ar12', name:'The Hanged Man',     vi:'Người Bị Treo',      suit:'Major Arcana', img:IMG+'ar12.jpg'},
+  {id:'ar13', name:'Death',              vi:'Thần Chết',          suit:'Major Arcana', img:IMG+'ar13.jpg'},
+  {id:'ar14', name:'Temperance',         vi:'Sự Điều Độ',         suit:'Major Arcana', img:IMG+'ar14.jpg'},
+  {id:'ar15', name:'The Devil',          vi:'Ác Quỷ',             suit:'Major Arcana', img:IMG+'ar15.jpg'},
+  {id:'ar16', name:'The Tower',          vi:'Tháp Sụp Đổ',        suit:'Major Arcana', img:IMG+'ar16.jpg'},
+  {id:'ar17', name:'The Star',           vi:'Ngôi Sao',           suit:'Major Arcana', img:IMG+'ar17.jpg'},
+  {id:'ar18', name:'The Moon',           vi:'Mặt Trăng',          suit:'Major Arcana', img:IMG+'ar18.jpg'},
+  {id:'ar19', name:'The Sun',            vi:'Mặt Trời',           suit:'Major Arcana', img:IMG+'ar19.jpg'},
+  {id:'ar20', name:'Judgement',          vi:'Phán Xét',           suit:'Major Arcana', img:IMG+'ar20.jpg'},
+  {id:'ar21', name:'The World',          vi:'Thế Giới',           suit:'Major Arcana', img:IMG+'ar21.jpg'},
+  // ── WANDS ──
+  {id:'wa01', name:'Ace of Wands',       vi:'Át Gậy',             suit:'Wands', img:IMG+'wa01.jpg'},
+  {id:'wa02', name:'Two of Wands',       vi:'Hai Gậy',            suit:'Wands', img:IMG+'wa02.jpg'},
+  {id:'wa03', name:'Three of Wands',     vi:'Ba Gậy',             suit:'Wands', img:IMG+'wa03.jpg'},
+  {id:'wa04', name:'Four of Wands',      vi:'Bốn Gậy',            suit:'Wands', img:IMG+'wa04.jpg'},
+  {id:'wa05', name:'Five of Wands',      vi:'Năm Gậy',            suit:'Wands', img:IMG+'wa05.jpg'},
+  {id:'wa06', name:'Six of Wands',       vi:'Sáu Gậy',            suit:'Wands', img:IMG+'wa06.jpg'},
+  {id:'wa07', name:'Seven of Wands',     vi:'Bảy Gậy',            suit:'Wands', img:IMG+'wa07.jpg'},
+  {id:'wa08', name:'Eight of Wands',     vi:'Tám Gậy',            suit:'Wands', img:IMG+'wa08.jpg'},
+  {id:'wa09', name:'Nine of Wands',      vi:'Chín Gậy',           suit:'Wands', img:IMG+'wa09.jpg'},
+  {id:'wa10', name:'Ten of Wands',       vi:'Mười Gậy',           suit:'Wands', img:IMG+'wa10.jpg'},
+  {id:'wa11', name:'Page of Wands',      vi:'Thị Đồng Gậy',       suit:'Wands', img:IMG+'wa11.jpg'},
+  {id:'wa12', name:'Knight of Wands',    vi:'Kỵ Sĩ Gậy',          suit:'Wands', img:IMG+'wa12.jpg'},
+  {id:'wa13', name:'Queen of Wands',     vi:'Hoàng Hậu Gậy',      suit:'Wands', img:IMG+'wa13.jpg'},
+  {id:'wa14', name:'King of Wands',      vi:'Vua Gậy',            suit:'Wands', img:IMG+'wa14.jpg'},
+  // ── CUPS ──
+  {id:'cu01', name:'Ace of Cups',        vi:'Át Cốc',             suit:'Cups', img:IMG+'cu01.jpg'},
+  {id:'cu02', name:'Two of Cups',        vi:'Hai Cốc',            suit:'Cups', img:IMG+'cu02.jpg'},
+  {id:'cu03', name:'Three of Cups',      vi:'Ba Cốc',             suit:'Cups', img:IMG+'cu03.jpg'},
+  {id:'cu04', name:'Four of Cups',       vi:'Bốn Cốc',            suit:'Cups', img:IMG+'cu04.jpg'},
+  {id:'cu05', name:'Five of Cups',       vi:'Năm Cốc',            suit:'Cups', img:IMG+'cu05.jpg'},
+  {id:'cu06', name:'Six of Cups',        vi:'Sáu Cốc',            suit:'Cups', img:IMG+'cu06.jpg'},
+  {id:'cu07', name:'Seven of Cups',      vi:'Bảy Cốc',            suit:'Cups', img:IMG+'cu07.jpg'},
+  {id:'cu08', name:'Eight of Cups',      vi:'Tám Cốc',            suit:'Cups', img:IMG+'cu08.jpg'},
+  {id:'cu09', name:'Nine of Cups',       vi:'Chín Cốc',           suit:'Cups', img:IMG+'cu09.jpg'},
+  {id:'cu10', name:'Ten of Cups',        vi:'Mười Cốc',           suit:'Cups', img:IMG+'cu10.jpg'},
+  {id:'cu11', name:'Page of Cups',       vi:'Thị Đồng Cốc',       suit:'Cups', img:IMG+'cu11.jpg'},
+  {id:'cu12', name:'Knight of Cups',     vi:'Kỵ Sĩ Cốc',          suit:'Cups', img:IMG+'cu12.jpg'},
+  {id:'cu13', name:'Queen of Cups',      vi:'Hoàng Hậu Cốc',      suit:'Cups', img:IMG+'cu13.jpg'},
+  {id:'cu14', name:'King of Cups',       vi:'Vua Cốc',            suit:'Cups', img:IMG+'cu14.jpg'},
+  // ── SWORDS ──
+  {id:'sw01', name:'Ace of Swords',      vi:'Át Kiếm',            suit:'Swords', img:IMG+'sw01.jpg'},
+  {id:'sw02', name:'Two of Swords',      vi:'Hai Kiếm',           suit:'Swords', img:IMG+'sw02.jpg'},
+  {id:'sw03', name:'Three of Swords',    vi:'Ba Kiếm',            suit:'Swords', img:IMG+'sw03.jpg'},
+  {id:'sw04', name:'Four of Swords',     vi:'Bốn Kiếm',           suit:'Swords', img:IMG+'sw04.jpg'},
+  {id:'sw05', name:'Five of Swords',     vi:'Năm Kiếm',           suit:'Swords', img:IMG+'sw05.jpg'},
+  {id:'sw06', name:'Six of Swords',      vi:'Sáu Kiếm',           suit:'Swords', img:IMG+'sw06.jpg'},
+  {id:'sw07', name:'Seven of Swords',    vi:'Bảy Kiếm',           suit:'Swords', img:IMG+'sw07.jpg'},
+  {id:'sw08', name:'Eight of Swords',    vi:'Tám Kiếm',           suit:'Swords', img:IMG+'sw08.jpg'},
+  {id:'sw09', name:'Nine of Swords',     vi:'Chín Kiếm',          suit:'Swords', img:IMG+'sw09.jpg'},
+  {id:'sw10', name:'Ten of Swords',      vi:'Mười Kiếm',          suit:'Swords', img:IMG+'sw10.jpg'},
+  {id:'sw11', name:'Page of Swords',     vi:'Thị Đồng Kiếm',      suit:'Swords', img:IMG+'sw11.jpg'},
+  {id:'sw12', name:'Knight of Swords',   vi:'Kỵ Sĩ Kiếm',         suit:'Swords', img:IMG+'sw12.jpg'},
+  {id:'sw13', name:'Queen of Swords',    vi:'Hoàng Hậu Kiếm',     suit:'Swords', img:IMG+'sw13.jpg'},
+  {id:'sw14', name:'King of Swords',     vi:'Vua Kiếm',           suit:'Swords', img:IMG+'sw14.jpg'},
+  // ── PENTACLES ──
+  {id:'pe01', name:'Ace of Pentacles',   vi:'Át Tiền',            suit:'Pentacles', img:IMG+'pe01.jpg'},
+  {id:'pe02', name:'Two of Pentacles',   vi:'Hai Tiền',           suit:'Pentacles', img:IMG+'pe02.jpg'},
+  {id:'pe03', name:'Three of Pentacles', vi:'Ba Tiền',            suit:'Pentacles', img:IMG+'pe03.jpg'},
+  {id:'pe04', name:'Four of Pentacles',  vi:'Bốn Tiền',           suit:'Pentacles', img:IMG+'pe04.jpg'},
+  {id:'pe05', name:'Five of Pentacles',  vi:'Năm Tiền',           suit:'Pentacles', img:IMG+'pe05.jpg'},
+  {id:'pe06', name:'Six of Pentacles',   vi:'Sáu Tiền',           suit:'Pentacles', img:IMG+'pe06.jpg'},
+  {id:'pe07', name:'Seven of Pentacles', vi:'Bảy Tiền',           suit:'Pentacles', img:IMG+'pe07.jpg'},
+  {id:'pe08', name:'Eight of Pentacles', vi:'Tám Tiền',           suit:'Pentacles', img:IMG+'pe08.jpg'},
+  {id:'pe09', name:'Nine of Pentacles',  vi:'Chín Tiền',          suit:'Pentacles', img:IMG+'pe09.jpg'},
+  {id:'pe10', name:'Ten of Pentacles',   vi:'Mười Tiền',          suit:'Pentacles', img:IMG+'pe10.jpg'},
+  {id:'pe11', name:'Page of Pentacles',  vi:'Thị Đồng Tiền',      suit:'Pentacles', img:IMG+'pe11.jpg'},
+  {id:'pe12', name:'Knight of Pentacles',vi:'Kỵ Sĩ Tiền',         suit:'Pentacles', img:IMG+'pe12.jpg'},
+  {id:'pe13', name:'Queen of Pentacles', vi:'Hoàng Hậu Tiền',     suit:'Pentacles', img:IMG+'pe13.jpg'},
+  {id:'pe14', name:'King of Pentacles',  vi:'Vua Tiền',           suit:'Pentacles', img:IMG+'pe14.jpg'},
+];
+
+const SUIT_EMOJI = { 'Major Arcana':'✦', 'Wands':'🔥', 'Cups':'💧', 'Swords':'⚔️', 'Pentacles':'⭐' };
+const SUIT_COLOR = { 'Major Arcana':'var(--gold)', 'Wands':'#e8824a', 'Cups':'#6ab8e8', 'Swords':'#b0c8e0', 'Pentacles':'#8cd68c' };
+
+// Track which picker is open
+let openPickerIdx = null;
+
+// ============================================================
+// BUILD CARD SLOTS
+// ============================================================
+function buildCardSlots(data){
+  document.getElementById('guide-summary').textContent =
+    `✦ ${data.spread_name} — ${data.summary}`;
+
+  const container = document.getElementById('card-slots');
+  container.innerHTML = '';
+
+  data.cards.forEach((c, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+    slot.style.animationDelay = `${i*0.07}s`;
+    slot.innerHTML = `
+      <div class="slot-header">
+        <div style="display:flex;align-items:center;">
+          <span class="slot-num">${c.position}</span>
+          <span class="slot-title">${c.title}</span>
+        </div>
+        <div class="radio-group">
+          <label class="radio-label xuoi checked" id="lbl-xuoi-${i}" onclick="setOrientation(${i},'xuoi')">
+            <input type="radio" name="ori-${i}" value="xuoi" checked />
+            <span class="radio-dot"></span>Xuôi
+          </label>
+          <label class="radio-label nguoc" id="lbl-nguoc-${i}" onclick="setOrientation(${i},'nguoc')">
+            <input type="radio" name="ori-${i}" value="nguoc" />
+            <span class="radio-dot"></span>Ngược
+          </label>
+        </div>
+      </div>
+      <div class="slot-meaning">${c.meaning}</div>
+      <div class="card-picker" id="picker-${i}">
+        <div class="picker-trigger" id="ptrigger-${i}" onclick="togglePicker(${i})">
+          <div class="pt-thumb-placeholder">🎴</div>
+          <span class="pt-label pt-placeholder">Chọn lá bài...</span>
+          <span class="pt-arrow">▼</span>
+        </div>
+      </div>
+    `;
+    container.appendChild(slot);
+  });
+
+  // Backdrop handles outside click now
+}
+
+function togglePicker(i){
+  if(openPickerIdx === i){ closePicker(i); return; }
+  if(openPickerIdx !== null) closePicker(openPickerIdx);
+  openPickerIdx = i;
+  openPicker(i);
+}
+
+function openPicker(i){
+  const trigger = document.getElementById(`ptrigger-${i}`);
+  const container = document.getElementById(`picker-${i}`);
+  trigger.classList.add('open');
+  container.classList.add('is-open');
+
+  // Create backdrop
+  if(!document.getElementById('picker-backdrop')){
+    const bd = document.createElement('div');
+    bd.id = 'picker-backdrop';
+    bd.onclick = () => { if(openPickerIdx !== null) closePicker(openPickerIdx); };
+    document.body.appendChild(bd);
+  }
+
+  // Build dropdown and append to BODY so it's never clipped by any parent
+  const drop = document.createElement('div');
+  drop.className = 'picker-dropdown';
+  drop.id = `pdrop-${i}`;
+  drop.innerHTML = `
+    <div class="picker-search-wrap">
+      <span class="picker-search-icon">🔍</span>
+      <input class="picker-search" id="psearch-${i}"
+        placeholder="Tìm lá bài... (e.g. Moon, Kiếm, Cốc...)"
+        oninput="filterPicker(${i})" autocomplete="off" />
+      <span class="picker-clear" onclick="clearSearch(${i})">✕</span>
+    </div>
+    <div class="picker-suits" id="psuits-${i}">
+      <button class="suit-filter active" data-suit="all" onclick="filterSuit(${i},'all',this)">Tất cả</button>
+      <button class="suit-filter" data-suit="Major Arcana" onclick="filterSuit(${i},'Major Arcana',this)">✦ Major</button>
+      <button class="suit-filter" data-suit="Wands" onclick="filterSuit(${i},'Wands',this)">🔥 Gậy</button>
+      <button class="suit-filter" data-suit="Cups" onclick="filterSuit(${i},'Cups',this)">💧 Cốc</button>
+      <button class="suit-filter" data-suit="Swords" onclick="filterSuit(${i},'Swords',this)">⚔️ Kiếm</button>
+      <button class="suit-filter" data-suit="Pentacles" onclick="filterSuit(${i},'Pentacles',this)">⭐ Tiền</button>
+    </div>
+    <div class="picker-count" id="pcount-${i}">78 lá bài</div>
+    <div class="picker-list" id="plist-${i}">
+      <div class="picker-grid" id="pgrid-${i}"></div>
+    </div>
+  `;
+  document.body.appendChild(drop);
+
+  // Position dropdown below trigger using fixed coords
+  positionDropdown(i);
+  renderPickerCards(i, TAROT_CARDS, getSlotObj(i).card);
+
+  // Focus search
+  setTimeout(()=>{ const s = document.getElementById(`psearch-${i}`); if(s) s.focus(); }, 50);
+
+  // Reposition on scroll/resize
+  drop._reposition = () => positionDropdown(i);
+  window.addEventListener('scroll', drop._reposition, true);
+  window.addEventListener('resize', drop._reposition);
+}
+
+function positionDropdown(i){
+  const trigger = document.getElementById(`ptrigger-${i}`);
+  const drop    = document.getElementById(`pdrop-${i}`);
+  if(!trigger || !drop) return;
+
+  const rect = trigger.getBoundingClientRect();
+  const dropH = 420; // approximate max height
+  const spaceBelow = window.innerHeight - rect.bottom - 8;
+  const spaceAbove = rect.top - 8;
+
+  // Width matches trigger
+  const w = Math.min(rect.width, window.innerWidth * 0.96);
+  drop.style.width = w + 'px';
+  drop.style.left  = rect.left + 'px';
+
+  // Open downward if enough space, else upward
+  if(spaceBelow >= Math.min(dropH, 260) || spaceBelow >= spaceAbove){
+    drop.style.top    = (rect.bottom + 6) + 'px';
+    drop.style.bottom = 'auto';
+    drop.style.maxHeight = Math.max(spaceBelow, 200) + 'px';
+  } else {
+    drop.style.bottom = (window.innerHeight - rect.top + 6) + 'px';
+    drop.style.top    = 'auto';
+    drop.style.maxHeight = Math.max(spaceAbove, 200) + 'px';
+  }
+}
+
+function closePicker(i){
+  const trigger   = document.getElementById(`ptrigger-${i}`);
+  const drop      = document.getElementById(`pdrop-${i}`);
+  const container = document.getElementById(`picker-${i}`);
+  if(trigger) trigger.classList.remove('open');
+  if(drop){
+    if(drop._reposition){
+      window.removeEventListener('scroll', drop._reposition, true);
+      window.removeEventListener('resize', drop._reposition);
+    }
+    drop.remove();
+  }
+  if(container) container.classList.remove('is-open');
+  const bd = document.getElementById('picker-backdrop');
+  if(bd) bd.remove();
+  if(openPickerIdx === i) openPickerIdx = null;
+}
+
+// Active suit filter per picker
+const pickerSuitFilter = {};
+
+// ── Unified slot store for follow-up pickers ──
+// Main slots: integer key  → state.slots[key]
+// FU slots:   string key   → fuSlots[key]  e.g. "f1_0"
+const fuSlots = {};
+
+function getSlotObj(key){
+  if(typeof key === 'number' || /^\d+$/.test(String(key))) return state.slots[+key];
+  return fuSlots[key];
+}
+
+function filterSuit(i, suit, el){
+  pickerSuitFilter[i] = suit;
+  document.querySelectorAll(`#psuits-${i} .suit-filter`).forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  filterPicker(i);
+}
+
+function clearSearch(i){
+  const s = document.getElementById(`psearch-${i}`);
+  if(s){ s.value = ''; s.focus(); }
+  filterPicker(i);
+}
+
+function filterPicker(i){
+  const q    = (document.getElementById(`psearch-${i}`)?.value || '').toLowerCase().trim();
+  const suit = pickerSuitFilter[i] || 'all';
+
+  const filtered = TAROT_CARDS.filter(c => {
+    const suitOk = suit === 'all' || c.suit === suit;
+    const qOk    = !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.vi.toLowerCase().includes(q) ||
+      c.suit.toLowerCase().includes(q);
+    return suitOk && qOk;
+  });
+
+  const countEl = document.getElementById(`pcount-${i}`);
+  if(countEl) countEl.textContent = `${filtered.length} lá bài`;
+  renderPickerCards(i, filtered, getSlotObj(i).card);
+}
+
+function renderPickerCards(i, cards, selectedName){
+  const grid = document.getElementById(`pgrid-${i}`);
+  if(!grid) return;
+
+  if(!cards.length){
+    grid.innerHTML = '';
+    const emptyEl = document.createElement('div');
+    emptyEl.className = 'picker-empty';
+    emptyEl.style.gridColumn = '1/-1';
+    emptyEl.textContent = 'Không tìm thấy lá bài nào ✦';
+    grid.appendChild(emptyEl);
+    return;
+  }
+
+  grid.innerHTML = '';
+  cards.forEach(card => {
+    const item = document.createElement('div');
+    item.className = 'picker-item' + (card.name === selectedName ? ' selected' : '');
+    item.onclick = () => selectCard(i, card);
+
+    const imgEl = document.createElement('img');
+    imgEl.src = card.img;
+    imgEl.alt = card.name;
+    imgEl.loading = 'lazy';
+    imgEl.onerror = function(){
+      this.style.display = 'none';
+      const fb = document.createElement('div');
+      fb.className = 'card-fb';
+      fb.style.background = 'rgba(200,165,90,0.06)';
+      fb.textContent = SUIT_EMOJI[card.suit] || '🎴';
+      this.parentNode.insertBefore(fb, this);
+    };
+
+    const info = document.createElement('div');
+    info.className = 'picker-item-info';
+    info.innerHTML = `
+      <div class="picker-item-name">${card.name}</div>
+      <div class="picker-item-vi" style="color:${SUIT_COLOR[card.suit]}">${card.vi}</div>
+      <div class="picker-item-suit">${SUIT_EMOJI[card.suit]} ${card.suit}</div>
+    `;
+
+    item.appendChild(imgEl);
+    item.appendChild(info);
+    grid.appendChild(item);
+  });
+}
+
+function selectCard(i, card){
+  getSlotObj(i).card = card.name;
+
+  // Update trigger display
+  const trigger = document.getElementById(`ptrigger-${i}`);
+  if(trigger){
+    trigger.innerHTML = `
+      <img class="pt-thumb" src="${card.img}" alt="${card.name}"
+        onerror="this.style.display='none';this.nextSibling.style.display='flex'">
+      <div class="pt-thumb-placeholder" style="display:none">${SUIT_EMOJI[card.suit]}</div>
+      <div class="pt-label">
+        <div class="pt-name">${card.name}</div>
+        <div class="pt-vi" style="color:${SUIT_COLOR[card.suit]}">${card.vi} · ${card.suit}</div>
+      </div>
+      <span class="pt-arrow">▼</span>
+    `;
+  }
+  closePicker(i);
+}
+
+function setOrientation(i, ori){
+  getSlotObj(i).orientation = ori;
+  const xuoi = document.getElementById(`lbl-xuoi-${i}`);
+  const nguoc = document.getElementById(`lbl-nguoc-${i}`);
+  xuoi.classList.toggle('checked', ori==='xuoi');
+  nguoc.classList.toggle('checked', ori==='nguoc');
+}
+
+// ============================================================
+// STEP 3 — INTERPRET
+// ============================================================
+async function interpretReading(){
+  // gather from state (card picker updates state.slots directly)
+  let allFilled = true;
+  state.slots.forEach(s => { if(!s.card) allFilled = false; });
+  if(!allFilled){
+    alert('Vui lòng chọn lá bài cho tất cả các vị trí nhé ✨');
+    return;
+  }
+
+  const btn = document.getElementById('btn-interpret');
+  btn.disabled = true;
+  setLoading('loading-2', true);
+
+  const cardList = state.slots.map((s,i)=>
+    `Vị trí ${i+1} — ${s.title}: Lá "${s.card}" (${s.orientation === 'xuoi' ? 'Xuôi ↑' : 'Ngược ↓'}) — Ý nghĩa vị trí: ${s.meaning}`
+  ).join('\n');
+
+  const sysPrompt = `Bạn là một Reader Tarot huyền bí, uyên thâm, và đồng cảm, nói tiếng Việt. 
+Hãy diễn giải trải bài Tarot một cách sâu sắc, chi tiết và thi vị.
+Cấu trúc bài diễn giải:
+1. Tổng quan năng lượng hiện tại
+2. Diễn giải từng lá bài theo vị trí (đề cập rõ tên lá bài và hướng Xuôi/Ngược)
+3. Thông điệp tổng hợp và lời khuyên
+4. Kết lại bằng một câu hỏi gợi mở để người xem tự suy ngẫm thêm (bắt đầu bằng "✧ Hỏi thêm:")
+
+Hãy viết như một Reader thực thụ — ấm áp, huyền bí, và thực tế. Dùng ngôn ngữ thi ca nhưng vẫn rõ ràng.`;
+
+  const userMsg = `Hoàn cảnh: ${state.situation}\n\nCác lá bài đã rút:\n${cardList}`;
+
+  try {
+    // setup first tab
+    setupResultTab(0, 'Diễn Giải Chính');
+    show('step3');
+    scrollTo('step3');
+    setStep(3);
+
+    let answer = '';
+    await callOpenAI([
+      {role:'system', content: sysPrompt},
+      {role:'user', content: userMsg}
+    ], text => {
+      answer = text;
+      const el = document.getElementById('tab-content-0');
+      if(el) el.querySelector('.result-content').innerHTML = renderMarkdown(text);
+    });
+
+    state.interpretations.push({ question: userMsg, answer });
+
+    // check if follow-up suggestion
+    if(answer.includes('✧ Hỏi thêm:') || answer.includes('Hỏi thêm')){
+      document.getElementById('btn-followup').style.display = '';
+    }
+    setStep(4);
+
+  } catch(err){
+    alert('Có lỗi xảy ra: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    setLoading('loading-2', false);
+  }
+}
+
+// ============================================================
+// TABS
+// ============================================================
+function setupResultTab(idx, label){
+  const tabsRow = document.getElementById('tabs-row');
+  const tabsBody = document.getElementById('tabs-body');
+
+  // deactivate all
+  tabsRow.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  tabsBody.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+
+  // create new tab button
+  const btn = document.createElement('button');
+  btn.className = 'tab-btn active';
+  btn.textContent = label;
+  btn.id = `tab-btn-${idx}`;
+  btn.onclick = () => switchTab(idx);
+  tabsRow.appendChild(btn);
+
+  // create tab content
+  const content = document.createElement('div');
+  content.className = 'tab-content active';
+  content.id = `tab-content-${idx}`;
+  content.innerHTML = `<div class="result-content"></div>`;
+  tabsBody.appendChild(content);
+}
+
+function switchTab(idx){
+  document.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  const tabBtn = document.getElementById(`tab-btn-${idx}`) || document.getElementById(`tab-btn-fu${idx}`);
+  const tabContent = document.getElementById(`tab-content-${idx}`) || document.getElementById(`tab-content-fu${idx}`);
+  if(tabBtn) tabBtn.classList.add('active');
+  if(tabContent) tabContent.classList.add('active');
+}
+
+// ============================================================
+// FOLLOW-UP — full 3-step flow (câu hỏi → rút bài mới → diễn giải)
+// ============================================================
+
+// state.fuData[idx] = { question, slots: [{key,title,meaning}], interpreted: false }
+// fuSlots["f{idx}_{i}"]  = { card, orientation }  (registered when slots built)
+
+async function addFollowupTab(){
+  const idx = ++state.tabCount;
+  if(!state.fuData) state.fuData = {};
+  state.fuData[idx] = { question:'', slots:[], interpreted:false };
+
+  const tabsRow  = document.getElementById('tabs-row');
+  const tabsBody = document.getElementById('tabs-body');
+  tabsRow.querySelectorAll('.tab-btn').forEach(t=>t.classList.remove('active'));
+  tabsBody.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+
+  const tabBtn = document.createElement('button');
+  tabBtn.className = 'tab-btn active';
+  tabBtn.textContent = `Hỏi Thêm ${idx}`;
+  tabBtn.id = `tab-btn-fu${idx}`;
+  tabBtn.onclick = () => switchTab(`fu${idx}`);
+  tabsRow.appendChild(tabBtn);
+
+  const content = document.createElement('div');
+  content.className = 'tab-content active';
+  content.id = `tab-content-fu${idx}`;
+  content.innerHTML = `
+    <!-- FU Step A: nhập câu hỏi -->
+    <div id="fu-step-a-${idx}">
+      <div class="section-label" style="margin-bottom:12px;">✦ Câu Hỏi Tiếp Theo</div>
+      <p style="color:var(--white-muted);font-size:14px;margin-bottom:14px;font-style:italic;">
+        Bạn muốn khám phá thêm điều gì? AI sẽ gợi ý trải bài mới phù hợp.
+      </p>
+      <textarea id="fu-q-${idx}" placeholder="Nhập câu hỏi hoặc khía cạnh muốn đào sâu thêm..." style="min-height:80px;margin-bottom:14px;"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-ghost" id="fu-btn-guide-${idx}" onclick="getFollowupGuidance(${idx})">
+          ✦ Hướng Dẫn Rút Bài Tiếp
+        </button>
+      </div>
+      <div class="loading-wrap" id="fu-loading-guide-${idx}">
+        <div class="spinner"></div>
+        <div class="loading-text">Đang kết nối huyền linh...</div>
+      </div>
+    </div>
+
+    <!-- FU Step B: chọn lá bài (ẩn ban đầu) -->
+    <div id="fu-step-b-${idx}" class="hidden" style="margin-top:20px;">
+      <div class="section-label" style="margin-bottom:12px;">✦ Rút Bài Tiếp</div>
+      <p id="fu-guide-summary-${idx}" style="color:var(--white-dim);font-size:15px;margin-bottom:18px;line-height:1.7;font-style:italic;border-left:2px solid var(--gold-dim);padding-left:14px;"></p>
+      <div class="card-slots" id="fu-card-slots-${idx}"></div>
+      <div class="btn-row" style="margin-top:18px;">
+        <button class="btn btn-primary" id="fu-btn-interpret-${idx}" onclick="interpretFollowup(${idx})">
+          ⟡ Diễn Giải Tiếp
+        </button>
+      </div>
+      <div class="loading-wrap" id="fu-loading-interp-${idx}">
+        <div class="spinner"></div>
+        <div class="loading-text">Đang đọc vũ trụ...</div>
+      </div>
+    </div>
+
+    <!-- FU Step C: kết quả (ẩn ban đầu) -->
+    <div id="fu-step-c-${idx}" class="hidden" style="margin-top:20px;">
+      <div class="section-label" style="margin-bottom:12px;">✦ Diễn Giải</div>
+      <div class="result-content" id="fu-result-${idx}"></div>
+    </div>
+  `;
+  tabsBody.appendChild(content);
+
+  document.getElementById('btn-followup').style.display = 'none';
+  scrollTo('step3');
+}
+
+async function getFollowupGuidance(idx){
+  const q = document.getElementById(`fu-q-${idx}`).value.trim();
+  if(!q){ alert('Vui lòng nhập câu hỏi của bạn nhé ✨'); return; }
+  state.fuData[idx].question = q;
+
+  const btn = document.getElementById(`fu-btn-guide-${idx}`);
+  btn.disabled = true;
+  document.getElementById(`fu-loading-guide-${idx}`).classList.add('active');
+
+  // Build context từ lần đọc trước
+  const prevContext = state.interpretations.map((t,i)=>
+    `[Lần ${i+1}] Câu hỏi: ${t.question}\nDiễn giải: ${t.answer.slice(0,400)}...`
+  ).join('\n\n');
+
+  const sysPrompt = `Bạn là Reader Tarot uyên thâm, nói tiếng Việt.
+Người dùng đã có một buổi đọc bài trước và muốn đào sâu thêm một khía cạnh mới.
+Dựa vào câu hỏi mới và ngữ cảnh, hãy đề xuất một trải bài ngắn (1–5 lá) phù hợp.
+Trả về DUY NHẤT một đối tượng JSON hợp lệ, không có text nào khác, không có markdown:
+- spread_name: tên kiểu trải bài (string)
+- summary: mô tả 1-2 câu lý do chọn trải bài này (string)
+- cards: mảng gồm position (số nguyên), title (string), meaning (string ngắn)`;
+
+  try {
+    const data = await callOpenAIJSON([
+      {role:'system', content: sysPrompt},
+      {role:'user', content: `Hoàn cảnh ban đầu: ${state.situation}\n\nLịch sử đọc bài:\n${prevContext}\n\nCâu hỏi mới: ${q}`}
+    ]);
+
+    // Register fuSlots entries
+    state.fuData[idx].slots = data.cards.map((c,i) => {
+      const key = `f${idx}_${i}`;
+      fuSlots[key] = { card:'', orientation:'xuoi', title: c.title, meaning: c.meaning };
+      return { key, title: c.title, meaning: c.meaning, position: c.position };
+    });
+
+    buildFollowupCardSlots(idx, data);
+
+    document.getElementById(`fu-step-b-${idx}`).classList.remove('hidden');
+    scrollTo(`tab-content-fu${idx}`);
+
+  } catch(err){
+    alert('Có lỗi xảy ra: ' + err.message);
+    btn.disabled = false;
+  } finally {
+    document.getElementById(`fu-loading-guide-${idx}`).classList.remove('active');
+  }
+}
+
+function buildFollowupCardSlots(idx, data){
+  document.getElementById(`fu-guide-summary-${idx}`).textContent =
+    `✦ ${data.spread_name} — ${data.summary}`;
+
+  const container = document.getElementById(`fu-card-slots-${idx}`);
+  container.innerHTML = '';
+
+  data.cards.forEach((c, i) => {
+    const key = `f${idx}_${i}`;
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+    slot.style.animationDelay = `${i*0.07}s`;
+    slot.innerHTML = `
+      <div class="slot-header">
+        <div style="display:flex;align-items:center;">
+          <span class="slot-num">${c.position}</span>
+          <span class="slot-title">${c.title}</span>
+        </div>
+        <div class="radio-group">
+          <label class="radio-label xuoi checked" id="lbl-xuoi-${key}" onclick="setOrientation('${key}','xuoi')">
+            <input type="radio" name="ori-${key}" value="xuoi" checked />
+            <span class="radio-dot"></span>Xuôi
+          </label>
+          <label class="radio-label nguoc" id="lbl-nguoc-${key}" onclick="setOrientation('${key}','nguoc')">
+            <input type="radio" name="ori-${key}" value="nguoc" />
+            <span class="radio-dot"></span>Ngược
+          </label>
+        </div>
+      </div>
+      <div class="slot-meaning">${c.meaning}</div>
+      <div class="card-picker" id="picker-${key}">
+        <div class="picker-trigger" id="ptrigger-${key}" onclick="togglePicker('${key}')">
+          <div class="pt-thumb-placeholder">🎴</div>
+          <span class="pt-label pt-placeholder">Chọn lá bài...</span>
+          <span class="pt-arrow">▼</span>
+        </div>
+      </div>
+    `;
+    container.appendChild(slot);
+  });
+}
+
+async function interpretFollowup(idx){
+  const slots = state.fuData[idx].slots;
+  const allFilled = slots.every(s => fuSlots[s.key] && fuSlots[s.key].card);
+  if(!allFilled){
+    alert('Vui lòng chọn lá bài cho tất cả các vị trí nhé ✨');
+    return;
+  }
+
+  const btn = document.getElementById(`fu-btn-interpret-${idx}`);
+  btn.disabled = true;
+  document.getElementById(`fu-loading-interp-${idx}`).classList.add('active');
+
+  const cardList = slots.map((s, i) => {
+    const sd = fuSlots[s.key];
+    return `Vị trí ${i+1} — ${s.title}: Lá "${sd.card}" (${sd.orientation === 'xuoi' ? 'Xuôi ↑' : 'Ngược ↓'}) — Ý nghĩa vị trí: ${s.meaning}`;
+  }).join('\n');
+
+  const sysPrompt = `Bạn là Reader Tarot uyên thâm, nói tiếng Việt. Tiếp tục diễn giải dựa trên toàn bộ ngữ cảnh đã có và trải bài mới. Cấu trúc:
+1. Kết nối với trải bài trước (1-2 câu)
+2. Diễn giải từng lá bài mới theo vị trí
+3. Thông điệp tổng hợp
+4. Nếu cần, kết lại bằng gợi ý hỏi thêm (bắt đầu bằng "✧ Hỏi thêm:")`;
+
+  // Build full conversation history
+  const messages = [{role:'system', content: sysPrompt}];
+  messages.push({role:'user', content:`Hoàn cảnh ban đầu: ${state.situation}`});
+  state.interpretations.forEach(t => {
+    messages.push({role:'user', content: t.question});
+    messages.push({role:'assistant', content: t.answer});
+  });
+  const userMsg = `Câu hỏi tiếp theo: ${state.fuData[idx].question}\n\nCác lá bài vừa rút:\n${cardList}`;
+  messages.push({role:'user', content: userMsg});
+
+  const resEl = document.getElementById(`fu-result-${idx}`);
+  try {
+    let answer = '';
+    await callOpenAI(messages, text => {
+      answer = text;
+      resEl.innerHTML = renderMarkdown(text);
+    });
+    state.interpretations.push({ question: userMsg, answer });
+    state.fuData[idx].interpreted = true;
+
+    document.getElementById(`fu-step-c-${idx}`).classList.remove('hidden');
+
+    if(answer.includes('✧ Hỏi thêm:') || answer.includes('Hỏi thêm')){
+      document.getElementById('btn-followup').style.display = '';
+    }
+    scrollTo(`fu-step-c-${idx}`);
+  } catch(err){
+    resEl.textContent = 'Có lỗi xảy ra: ' + err.message;
+    btn.disabled = false;
+  } finally {
+    document.getElementById(`fu-loading-interp-${idx}`).classList.remove('active');
+  }
+}
+
+// ============================================================
+// SIMPLE MARKDOWN RENDERER
+// ============================================================
+function renderMarkdown(text){
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/^#{1,3}\s+(.+)$/gm, '<h3>$1</h3>')
+    .replace(/✧ Hỏi thêm:(.*)/g, '<span style="display:block;margin-top:18px;padding:12px 16px;border:1px solid rgba(155,110,232,0.3);border-radius:8px;background:rgba(155,110,232,0.05);color:var(--purple-soft);font-style:italic;">✧ Hỏi thêm:$1</span>')
+    .replace(/\n/g, '<br>');
+}
+
+// ============================================================
+// RESET
+// ============================================================
+function resetAll(){
+  if(!confirm('Bạn muốn bắt đầu lại từ đầu?')) return;
+
+  // cleanup picker
+  if(openPickerIdx !== null){ closePicker(openPickerIdx); }
+  openPickerIdx = null;
+  Object.keys(pickerSuitFilter).forEach(k => delete pickerSuitFilter[k]);
+  const bd = document.getElementById('picker-backdrop');
+  if(bd) bd.remove();
+
+  state = { situation:'', guideText:'', slots:[], tabCount:0, interpretations:[], fuData:{} };
+  Object.keys(fuSlots).forEach(k => delete fuSlots[k]);
+
+  document.getElementById('situation-input').value = '';
+  document.getElementById('card-slots').innerHTML = '';
+  document.getElementById('tabs-row').innerHTML = '';
+  document.getElementById('tabs-body').innerHTML = '';
+  document.getElementById('guide-summary').textContent = '';
+  document.getElementById('btn-followup').style.display = 'none';
+
+  hide('step2');
+  hide('step3');
+  setStep(1);
+
+  document.getElementById('btn-guide').disabled = false;
+
+  scrollTo('step1');
+}
+
+// reveal on load
+setTimeout(()=>{ document.querySelectorAll('.reveal').forEach(el=>observer.observe(el)); },200);
+</script>
+</body>
+</html>
